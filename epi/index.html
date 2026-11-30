@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EPIs Homologados</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;--panel:#ffffff;--border:#dfe3eb;--text:#1f2937;
+      --muted:#6b7280;--primary:#164194;--primary-soft:#eaf2ff;
+      --shadow:0 8px 24px rgba(15,23,42,.08);--radius:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+
+    /* HEADER */
+    .topbar{background:#fff;border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;justify-content:center;position:sticky;top:0;z-index:20;}
+    .brand{display:flex;align-items:center;gap:18px;}
+    .brand-logo{height:56px;width:auto;object-fit:contain;}
+    .brand-title{font-size:28px;font-weight:700;color:var(--primary);margin:0;}
+    .brand-subtitle{font-size:11px;color:var(--primary);opacity:.7;margin-top:3px;text-align:center;}
+
+    /* LAYOUT */
+    .layout{display:flex;flex-direction:column;gap:16px;padding:16px;}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
+
+    /* FILTROS */
+    .filters-card{padding:16px 18px;}
+    .filters-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px 16px;}
+    .filter-group{display:flex;flex-direction:column;gap:6px;}
+    .filter-group label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+    .filter-group select{width:100%;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:14px;outline:none;background:#fff;cursor:pointer;}
+    .filter-group select:focus{border-color:var(--primary);}
+    .filter-actions{display:flex;flex-direction:column;gap:6px;}
+    .filter-actions-row{display:flex;align-items:center;gap:10px;}
+    .search-box{background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;flex:1 1 auto;box-shadow:var(--shadow);}
+    .search-box input{border:none;outline:none;width:100%;font-size:14px;background:transparent;}
+    .btn{border:1px solid var(--border);background:#fff;color:var(--text);border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:600;box-shadow:var(--shadow);white-space:nowrap;}
+    .btn:hover{background:#f0f4ff;border-color:var(--primary);color:var(--primary);}
+
+    /* TOOLBAR */
+    .table-toolbar{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+    .table-toolbar .info{font-size:13px;color:var(--muted);}
+    .table-toolbar .hint{font-size:12px;color:var(--muted);}
+    .export-csv-btn{border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap;}
+    .export-csv-btn:hover{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);}
+
+    /* TABELA */
+    .table-container{overflow-x:auto;}
+    table{width:100%;border-collapse:separate;border-spacing:0;}
+    thead th{position:sticky;top:0;background:#fff;z-index:2;text-align:center;padding:12px;border-bottom:1px solid var(--border);font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.4px;white-space:nowrap;}
+    tbody td{padding:12px;border-bottom:1px solid #eef1f6;font-size:14px;vertical-align:top;text-align:center;}
+    tbody td.nome{text-align:left;overflow-wrap:anywhere;}
+    tbody tr{cursor:pointer;}
+    tbody tr:hover{background:#f8fbff;}
+    .badge{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border);background:#fff;white-space:nowrap;}
+    .badge.status-padrao{background:#ecfdf5;color:#065f46;border-color:#a7f3d0;}
+    .loader{padding:40px;text-align:center;color:var(--muted);}
+
+    /* PAGINAÇÃO */
+    .pagination-bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 18px;border-top:1px solid var(--border);flex-wrap:wrap;}
+    .pagination{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;}
+    .pg-btn{min-width:36px;height:36px;padding:0 10px;border:1px solid var(--border);background:#fff;color:var(--text);border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;transition:all .15s;}
+    .pg-btn:hover:not(:disabled){background:var(--primary-soft);border-color:var(--primary);color:var(--primary);}
+    .pg-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+    .pg-btn:disabled{opacity:.35;cursor:default;}
+    .pg-ellipsis{font-size:13px;color:var(--muted);padding:0 4px;}
+    .page-size-control{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;}
+    .page-size-control select{border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:13px;background:#fff;color:var(--text);outline:none;cursor:pointer;}
+
+    /* MODAL DETALHES */
+    .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
+    .modal-overlay.open{display:flex;}
+    .modal-box{background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:22px 24px;}
+    .modal-box h3{margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
+    .modal-foto{display:none;margin-bottom:6px;}
+    .modal-foto.show{display:block;}
+    .modal-foto img{display:block;width:100%;height:260px;object-fit:contain;border:1px solid var(--border);border-radius:12px;background:#fff;}
+    .modal-foto .legenda{font-size:11px;color:var(--muted);text-align:center;margin-top:6px;font-style:italic;}
+    .modal-titulo{font-size:15px;font-weight:700;color:var(--primary);margin-top:12px;line-height:1.4;}
+    .modal-box .desc-text{font-size:15px;line-height:1.55;color:var(--text);white-space:pre-wrap;}
+
+    @media(max-width:640px){.filters-grid{grid-template-columns:1fr;}.brand-title{font-size:22px;}.brand-logo{height:44px;}}
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-logo" src="https://lh3.googleusercontent.com/d/1FepWjuuLUr0q0PCnvHODxj1vbk288Lh6" alt="Logo FIESC"/>
+    <div>
+      <h1 class="brand-title">EPIs Homologados</h1>
+      <div id="dataAtualizacao" class="brand-subtitle"></div>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+
+  <section class="card filters-card">
+    <div class="filters-grid">
+      <div class="filter-group"><label for="fTipo">Tipo de EPI</label><select id="fTipo"><option value="">Todos</option></select></div>
+      <div class="filter-actions">
+        <label style="color:transparent">&#8203;</label>
+        <div class="filter-actions-row">
+          <div class="search-box"><span>🔎</span><input type="text" id="globalSearch" placeholder="Buscar por código, nome, marca ou CA..."/></div>
+          <button class="btn" id="clearBtn">Limpar filtros</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="table-toolbar">
+      <div class="info" id="tableInfo">Carregando registros...</div>
+      <div class="hint">Dê dois cliques na linha para ver foto, descrição e marcas homologadas</div>
+      <button class="export-csv-btn" id="exportCsvBtn">⬇ Exportar CSV</button>
+    </div>
+    <div class="table-container"><div id="tableHolder" class="loader">Carregando catálogo...</div></div>
+    <div class="pagination-bar">
+      <div class="pagination" id="pagination"></div>
+      <div class="page-size-control">
+        <span>Visualizar</span>
+        <select id="pageSizeSelect">
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+        </select>
+        <span>por página</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="modal-overlay" id="descModal">
+  <div class="modal-box" id="descModalBox">
+    <div class="modal-foto" id="modalFoto">
+      <img id="modalFotoImg" alt="Foto do EPI"/>
+      <div class="legenda">Imagem ilustrativa</div>
+    </div>
+    <div class="modal-titulo" id="modalTitulo"></div>
+    <h3>Descrição</h3>
+    <div class="desc-text" id="descModalBody"></div>
+    <h3>Marca/CA homologada</h3>
+    <div class="desc-text" id="marcaModalBody"></div>
+  </div>
+</div>
+
+<script>
+const JSON_URL  = '../data/catalogo_epi.json';
+const DEFAULT_PAGE_SIZE = 50;
+
+let ALL      = [];
+let IDX      = [];
+let FILTERED = [];
+let currentPage = 1;
+let pageSize = DEFAULT_PAGE_SIZE;
+let searchTimer = null;
+
+const $ = id => document.getElementById(id);
+
+const FILTER_DEFS = [
+  { el: $('fTipo'), key: 'TIPO_EPI' },
+];
+
+// ── INIT ──────────────────────────────────────────────────────
+async function init() {
+  try {
+    const res = await fetch(JSON_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const payload = await res.json();
+    ALL = payload.itens || [];
+    if (payload.atualizadoEm) {
+      $('dataAtualizacao').textContent = 'Atualizado em: ' + payload.atualizadoEm;
+    }
+  } catch(e) {
+    $('tableHolder').innerHTML = '<div class="loader">Erro ao carregar: ' + e.message + '</div>';
+    return;
+  }
+
+  // Busca cobre o que aparece na tabela e também código antigo, nome do EPI e marca/CA
+  IDX = ALL.map(r =>
+    norm([r['COD_NOVO'], r['NOME_NOVO'], r['COD_ANTIGO'], r['NOME_EPI'], r['MARCA_CA']].join(' '))
+  );
+
+  FILTER_DEFS.forEach(f => {
+    const vals = [...new Set(ALL.map(r => r[f.key] || '').filter(Boolean))].sort((a,b) => a.localeCompare(b,'pt-BR'));
+    vals.forEach(v => {
+      const o = document.createElement('option');
+      o.value = o.textContent = v;
+      f.el.appendChild(o);
+    });
+    f.el.addEventListener('change', () => { currentPage = 1; applyFilters(); });
+  });
+
+  $('globalSearch').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { currentPage = 1; applyFilters(); }, 300);
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    FILTER_DEFS.forEach(f => f.el.value = '');
+    $('globalSearch').value = '';
+    currentPage = 1;
+    applyFilters();
+  });
+
+  $('exportCsvBtn').addEventListener('click', exportCSV);
+
+  $('pageSizeSelect').addEventListener('change', () => {
+    pageSize = Number($('pageSizeSelect').value) || DEFAULT_PAGE_SIZE;
+    currentPage = 1;
+    applyFilters();
+  });
+
+  // Pop-up de detalhes com DOIS cliques na linha
+  $('tableHolder').addEventListener('dblclick', (e) => {
+    const tr = e.target.closest('tr[data-idx]');
+    if (!tr) return;
+    const sel = window.getSelection && window.getSelection();
+    if (sel) sel.removeAllRanges(); // o duplo clique seleciona a palavra; limpa
+    openDesc(Number(tr.getAttribute('data-idx')));
+  });
+  $('descModal').addEventListener('click', (e) => {
+    if (e.target === $('descModal')) closeDesc(); // clicou fora da caixa
+  });
+  $('modalFotoImg').addEventListener('error', () => $('modalFoto').classList.remove('show'));
+
+  applyFilters();
+}
+
+// ── FILTRAR ───────────────────────────────────────────────────
+function applyFilters() {
+  const q = norm($('globalSearch').value);
+
+  FILTERED = [];
+  for (let i = 0; i < ALL.length; i++) {
+    if (q && !IDX[i].includes(q)) continue;
+    let ok = true;
+    for (const f of FILTER_DEFS) {
+      if (f.el.value && ALL[i][f.key] !== f.el.value) { ok = false; break; }
+    }
+    if (ok) FILTERED.push(i);
+  }
+
+  const total = FILTERED.length;
+  const pages = Math.ceil(total / pageSize) || 1;
+  if (currentPage > pages) currentPage = pages;
+
+  $('tableInfo').textContent = fmt(total) + ' registro(s) exibido(s) de ' + fmt(ALL.length) + ' da base';
+
+  renderPage();
+  renderPagination(pages);
+}
+
+// ── RENDERIZAR PÁGINA ─────────────────────────────────────────
+function renderPage() {
+  const start = (currentPage - 1) * pageSize;
+  const end   = Math.min(start + pageSize, FILTERED.length);
+  const sliceIdx = FILTERED.slice(start, end);
+
+  if (!sliceIdx.length) {
+    $('tableHolder').innerHTML = '<div class="loader">Nenhum item encontrado.</div>';
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>COD NOVO</th><th>NOME NOVO</th><th>STATUS</th>
+  </tr></thead><tbody>`;
+  for (const idx of sliceIdx) html += buildRow(ALL[idx], idx);
+  html += '</tbody></table>';
+  $('tableHolder').innerHTML = html;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── PAGINAÇÃO ─────────────────────────────────────────────────
+function renderPagination(pages) {
+  const pg = $('pagination');
+  if (pages <= 1) { pg.innerHTML = ''; return; }
+
+  const btns = [];
+  btns.push(makeBtn('← Anterior', currentPage === 1, () => goTo(currentPage - 1)));
+
+  const range = pageRange(currentPage, pages);
+  let prev = null;
+  for (const p of range) {
+    if (prev !== null && p - prev > 1) btns.push('<span class="pg-ellipsis">…</span>');
+    btns.push(makeBtn(String(p), false, () => goTo(p), p === currentPage));
+    prev = p;
+  }
+
+  btns.push(makeBtn('Próximo →', currentPage === pages, () => goTo(currentPage + 1)));
+
+  pg.innerHTML = '';
+  btns.forEach(b => {
+    if (typeof b === 'string') pg.insertAdjacentHTML('beforeend', b);
+    else pg.appendChild(b);
+  });
+}
+
+function makeBtn(label, disabled, onClick, active) {
+  const b = document.createElement('button');
+  b.className = 'pg-btn' + (active ? ' active' : '');
+  b.textContent = label;
+  b.disabled = disabled;
+  if (!disabled) b.addEventListener('click', onClick);
+  return b;
+}
+
+function pageRange(cur, total) {
+  if (total <= 7) return Array.from({length: total}, (_, i) => i + 1);
+  const pages = new Set([1, total, cur]);
+  for (let i = Math.max(2, cur - 2); i <= Math.min(total - 1, cur + 2); i++) pages.add(i);
+  return [...pages].sort((a, b) => a - b);
+}
+
+function goTo(page) {
+  currentPage = page;
+  renderPage();
+  renderPagination(Math.ceil(FILTERED.length / pageSize) || 1);
+}
+
+// ── EXPORTAR CSV ──────────────────────────────────────────────
+function exportCSV() {
+  const rows = FILTERED.map(i => ALL[i]);
+
+  if (!rows.length) {
+    alert('Nenhum registro para exportar.');
+    return;
+  }
+
+  const headers = [
+    'COD_NOVO',
+    'NOME_NOVO',
+    'STATUS',
+    'COD_ANTIGO',
+    'NOME_EPI',
+    'TIPO_EPI',
+    'DESCRICAO',
+    'MARCA_CA'
+  ];
+
+  const csv = [
+    headers.join(';'),
+    ...rows.map(row =>
+      headers.map(h => csvCell(row[h])).join(';')
+    )
+  ].join('\n');
+
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const data = new Date().toISOString().slice(0, 10);
+
+  link.href = URL.createObjectURL(blob);
+  link.download = 'epis_homologados_' + data + '.csv';
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(link.href);
+}
+
+// ── BUILD ROW ─────────────────────────────────────────────────
+function buildRow(row, idx) {
+  const s   = (row['STATUS'] || '').toLowerCase();
+  const cls = s.includes('centr') ? 'badge status-padrao' : 'badge'; // Centralizado = verde
+  return `<tr data-idx="${idx}">
+    <td>${esc(row['COD_NOVO'])}</td>
+    <td class="nome">${esc(row['NOME_NOVO'])}</td>
+    <td><span class="${cls}">${esc(row['STATUS'])}</span></td>
+  </tr>`;
+}
+
+// ── POP-UP DETALHES ───────────────────────────────────────────
+function openDesc(idx) {
+  const row = ALL[idx] || {};
+  if (row['FOTO']) {
+    $('modalFotoImg').src = row['FOTO'];
+    $('modalFoto').classList.add('show');
+  } else {
+    $('modalFotoImg').removeAttribute('src');
+    $('modalFoto').classList.remove('show');
+  }
+  $('modalTitulo').textContent = (row['COD_NOVO'] || '') + ' · ' + (row['NOME_NOVO'] || '');
+  $('descModalBody').textContent = row['DESCRICAO'] || '—';
+  $('marcaModalBody').textContent = row['MARCA_CA'] || '—';
+  $('descModalBox').scrollTop = 0;
+  $('descModal').classList.add('open');
+}
+function closeDesc() {
+  $('descModal').classList.remove('open');
+}
+
+// ── UTILS ─────────────────────────────────────────────────────
+function norm(t) { return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
+function fmt(n)  { return new Intl.NumberFormat('pt-BR').format(n); }
+function esc(s)  { return String(s||'-').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function csvCell(v) { return '"' + String(v ?? '').replace(/"/g, '""') + '"'; }
+
+init();
+</script>
+</body>
+</html>
