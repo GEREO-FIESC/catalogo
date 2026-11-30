@@ -47,14 +47,15 @@
 
     /* TABELA */
     .table-container{overflow-x:auto;}
-    table{width:100%;border-collapse:separate;border-spacing:0;}
+    table{width:100%;border-collapse:separate;border-spacing:0;min-width:980px;table-layout:fixed;}
     thead th{position:sticky;top:0;background:#fff;z-index:2;text-align:center;padding:12px;border-bottom:1px solid var(--border);font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.4px;white-space:nowrap;}
-    tbody td{padding:12px;border-bottom:1px solid #eef1f6;font-size:14px;vertical-align:top;text-align:center;}
-    tbody td.nome{text-align:left;overflow-wrap:anywhere;}
+    tbody td{padding:12px;border-bottom:1px solid #eef1f6;font-size:14px;vertical-align:top;}
     tbody tr{cursor:pointer;}
     tbody tr:hover{background:#f8fbff;}
-    .badge{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border);background:#fff;white-space:nowrap;}
-    .badge.status-padrao{background:#ecfdf5;color:#065f46;border-color:#a7f3d0;}
+    col.c-cod{width:175px;} col.c-nome{width:26%;} col.c-marca{width:22%;}
+    td.cod{text-align:center;}
+    .cell-ellipsis{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;white-space:normal;overflow-wrap:anywhere;}
+    .cell-ellipsis.linhas{white-space:pre-line;}
     .loader{padding:40px;text-align:center;color:var(--muted);}
 
     /* PAGINAÇÃO */
@@ -266,8 +267,8 @@ function renderPage() {
     return;
   }
 
-  let html = `<table><thead><tr>
-    <th>COD NOVO</th><th>NOME NOVO</th><th>STATUS</th>
+  let html = `<table><colgroup><col class="c-cod"><col class="c-nome"><col><col class="c-marca"></colgroup><thead><tr>
+    <th>CÓDIGO DO PRODUTO</th><th>NOME DO PRODUTO</th><th>DESCRIÇÃO</th><th>MARCA/CA HOMOLOGADA</th>
   </tr></thead><tbody>`;
   for (const idx of sliceIdx) html += buildRow(ALL[idx], idx);
   html += '</tbody></table>';
@@ -332,19 +333,18 @@ function exportCSV() {
     return;
   }
 
-  const headers = [
-    'COD_NOVO',
-    'NOME_NOVO',
-    'STATUS',
-    'COD_ANTIGO',
-    'NOME_EPI',
-    'TIPO_EPI',
-    'DESCRICAO',
-    'MARCA_CA'
+  // [chave no JSON, título da coluna no CSV]
+  const colunas = [
+    ['COD_NOVO',  'CODIGO DO PRODUTO'],
+    ['NOME_NOVO', 'NOME DO PRODUTO'],
+    ['DESCRICAO', 'DESCRICAO'],
+    ['MARCA_CA',  'MARCA/CA HOMOLOGADA'],
+    ['TIPO_EPI',  'TIPO DE EPI']
   ];
+  const headers = colunas.map(c => c[0]);
 
   const csv = [
-    headers.join(';'),
+    colunas.map(c => c[1]).join(';'),
     ...rows.map(row =>
       headers.map(h => csvCell(row[h])).join(';')
     )
@@ -366,12 +366,11 @@ function exportCSV() {
 
 // ── BUILD ROW ─────────────────────────────────────────────────
 function buildRow(row, idx) {
-  const s   = (row['STATUS'] || '').toLowerCase();
-  const cls = s.includes('centr') ? 'badge status-padrao' : 'badge'; // Centralizado = verde
   return `<tr data-idx="${idx}">
-    <td>${esc(row['COD_NOVO'])}</td>
-    <td class="nome">${esc(row['NOME_NOVO'])}</td>
-    <td><span class="${cls}">${esc(row['STATUS'])}</span></td>
+    <td class="cod">${esc(row['COD_NOVO'])}</td>
+    <td><div class="cell-ellipsis">${esc(row['NOME_NOVO'])}</div></td>
+    <td><div class="cell-ellipsis">${esc(row['DESCRICAO'])}</div></td>
+    <td><div class="cell-ellipsis linhas">${esc(row['MARCA_CA'])}</div></td>
   </tr>`;
 }
 
