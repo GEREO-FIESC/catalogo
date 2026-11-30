@@ -169,7 +169,7 @@ const FILTER_DEFS = [
 // ── INIT ──────────────────────────────────────────────────────
 async function init() {
   try {
-    const res = await fetch(JSON_URL);
+    const res = await fetch(JSON_URL + '?v=' + Date.now(), { cache: 'no-store' }); // sempre a versão mais recente
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const payload = await res.json();
     ALL = payload.itens || [];
